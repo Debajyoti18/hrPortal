@@ -8,18 +8,55 @@ internal static class HrDemoData
     private const string DemoPassword = "HrPortalDemo!2026";
     private const string HrUsername = "hr.demo";
 
-    internal static void Seed(ISqlConnections connections)
+    internal static void Seed(ISqlConnections connections) =>
+        Seed(connections, DemoPassword, DemoPassword, adminPassword: null);
+
+    internal static void SeedHosted(ISqlConnections connections, string? hrPassword, string? employeePassword, string? adminPassword)
+    {
+        string[] passwords = [
+            HostedPassword(hrPassword, "HostedDemo__HrPassword"),
+            HostedPassword(employeePassword, "HostedDemo__EmployeePassword"),
+            HostedPassword(adminPassword, "HostedDemo__AdminPassword")
+        ];
+
+        if (passwords.Distinct(StringComparer.Ordinal).Count() != passwords.Length)
+            throw new InvalidOperationException("Use different passwords for the hosted demo roles.");
+
+        Seed(connections, passwords[0], passwords[1], passwords[2]);
+    }
+
+    private static string HostedPassword(string? password, string setting)
+    {
+        if (string.IsNullOrWhiteSpace(password) || password.Length < 16 || password.Length > 50 ||
+            password != password.Trim() || password == DemoPassword)
+            throw new InvalidOperationException($"Set {setting} to a generated password of 16 to 50 characters.");
+
+        return password;
+    }
+
+    private static void Seed(ISqlConnections connections, string hrPassword, string employeePassword, string? adminPassword)
     {
         using var connection = connections.NewByKey("Default");
         using var uow = new UnitOfWork(connection);
+        if (adminPassword is not null)
+        {
+            ReplaceDefaultPassword(connection, "admin", "serenity", adminPassword);
+            ReplaceDefaultPassword(connection, HrUsername, DemoPassword, hrPassword);
+            ReplaceDefaultPassword(connection, "maya.patel", DemoPassword, employeePassword);
+            ReplaceDefaultPassword(connection, "arjun.mehta", DemoPassword, employeePassword);
+        }
+
         if (connection.QuerySingle<int>("SELECT COUNT(*) FROM Users WHERE Username = @Username",
             new { Username = HrUsername }) != 0)
+        {
+            uow.Commit();
             return;
+        }
 
-        CreateUser(connection, HrUsername, "HR demo", "HR");
-        var maya = CreateEmployee(connection, "maya.patel", "Maya Patel", "EMP-101",
+        CreateUser(connection, HrUsername, hrPassword, "HR demo", "HR");
+        var maya = CreateEmployee(connection, "maya.patel", employeePassword, "Maya Patel", "EMP-101",
             "Software engineer", "Engineering", new DateTime(2023, 7, 10), EmployeeStage.Confirmed);
-        var arjun = CreateEmployee(connection, "arjun.mehta", "Arjun Mehta", "EMP-102",
+        var arjun = CreateEmployee(connection, "arjun.mehta", employeePassword, "Arjun Mehta", "EMP-102",
             "People operations associate", "People operations", new DateTime(2024, 8, 5), EmployeeStage.Probation);
 
         AddSalary(connection, maya, new DateTime(2023, 7, 10), 780_000m, "Starting compensation");
@@ -50,10 +87,27 @@ internal static class HrDemoData
         uow.Commit();
     }
 
-    private static int CreateUser(IDbConnection connection, string username, string displayName, string role)
+    private static void ReplaceDefaultPassword(IDbConnection connection, string username, string defaultPassword, string replacement)
+    {
+        var salt = connection.QuerySingleOrDefault<string>("SELECT PasswordSalt FROM Users WHERE Username = @Username",
+            new { Username = username });
+        if (salt is null)
+            return;
+
+        string? replacementSalt = null;
+        var replacementHash = UserHelper.GenerateHash(replacement, ref replacementSalt);
+        new SqlUpdate("Users")
+            .Set("PasswordHash", replacementHash)
+            .Set("PasswordSalt", replacementSalt)
+            .Where(new Criteria("Username") == username &
+                new Criteria("PasswordHash") == UserHelper.CalculateHash(defaultPassword, salt))
+            .Execute(connection, ExpectedRows.ZeroOrOne);
+    }
+
+    private static int CreateUser(IDbConnection connection, string username, string password, string displayName, string role)
     {
         string? salt = null;
-        var hash = UserHelper.GenerateHash(DemoPassword, ref salt);
+        var hash = UserHelper.GenerateHash(password, ref salt);
         var email = username + "@example.test";
         var userId = (int)new SqlInsert("Users")
             .Set("Username", username)
@@ -72,12 +126,12 @@ internal static class HrDemoData
         return userId;
     }
 
-    private static int CreateEmployee(IDbConnection connection, string username, string fullName,
+    private static int CreateEmployee(IDbConnection connection, string username, string password, string fullName,
         string code, string designation, string department, DateTime joinedOn, EmployeeStage stage)
     {
         return (int)connection.InsertAndGetID(new EmployeeRow
         {
-            UserId = CreateUser(connection, username, fullName, "Employee"),
+            UserId = CreateUser(connection, username, password, fullName, "Employee"),
             EmployeeCode = code,
             FullName = fullName,
             Designation = designation,

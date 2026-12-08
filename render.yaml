@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: hrportal-review
+    runtime: docker
+    plan: free
+    numInstances: 1
+    autoDeployTrigger: "off"
+    healthCheckPath: /Account/Login
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Data__Default__ConnectionString
+        value: Data Source=/tmp/hrportal/HrPortal.db;Foreign Keys=True
+      - key: DataProtection__FolderPath
+        value: /tmp/hrportal/Keys
+      - key: HostedDemo__Enabled
+        value: "true"
+      - key: HostedDemo__HrPassword
+        generateValue: true
+      - key: HostedDemo__EmployeePassword
+        generateValue: true
+      - key: HostedDemo__AdminPassword
+        generateValue: true

@@ -1,0 +1,12 @@
+.git
+**/.vs
+**/App_Data
+**/bin
+**/obj
+**/node_modules
+**/TestResults
+**/appsettings*.machine.json
+**/wwwroot/esm
+**/wwwroot/npm
+**/wwwroot/HrPortal*.zip
+**/wwwroot/HrPortal-Technical-Guide.docx

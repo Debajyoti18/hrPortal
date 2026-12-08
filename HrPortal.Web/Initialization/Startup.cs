@@ -69,6 +69,9 @@ public partial class Startup
         }).AddCookie(o =>
         {
             o.Cookie.Name = ".AspNetAuth";
+            if (Configuration.GetValue<bool>("HostedDemo:Enabled"))
+                o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+
             o.LoginPath = new PathString("/Account/Login/");
             o.AccessDeniedPath = new PathString("/Account/AccessDenied");
             o.ExpireTimeSpan = TimeSpan.FromMinutes(30);
@@ -134,7 +137,10 @@ public partial class Startup
             await next();
         });
 
-        app.UseHttpsRedirection();
+        var hostedDemo = Configuration.GetValue<bool>("HostedDemo:Enabled");
+        // The hosted demo terminates HTTPS and redirects HTTP at the hosting proxy.
+        if (!hostedDemo)
+            app.UseHttpsRedirection();
         app.UseEsmAccessControl();
         app.UseStaticFiles();
 
@@ -150,7 +156,13 @@ public partial class Startup
         });
 
         app.ApplicationServices.GetRequiredService<IDataMigrations>().Initialize();
-        if (env.IsDevelopment() && Configuration.GetValue<bool>("DemoData:Enabled"))
+        if (hostedDemo)
+        {
+            Hr.HrDemoData.SeedHosted(app.ApplicationServices.GetRequiredService<ISqlConnections>(),
+                Configuration["HostedDemo:HrPassword"], Configuration["HostedDemo:EmployeePassword"],
+                Configuration["HostedDemo:AdminPassword"]);
+        }
+        else if (env.IsDevelopment() && Configuration.GetValue<bool>("DemoData:Enabled"))
             Hr.HrDemoData.Seed(app.ApplicationServices.GetRequiredService<ISqlConnections>());
     }
 
