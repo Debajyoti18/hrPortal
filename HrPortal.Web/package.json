@@ -1,0 +1,34 @@
+{
+  "name": "hrportal.web",
+  "dependencies": {
+    "@serenity-is/assets": "./node_modules/.dotnet/serenity.assets",
+    "@serenity-is/corelib": "./node_modules/.dotnet/serenity.corelib",
+    "@serenity-is/demo.northwind": "./node_modules/.dotnet/serenity.demo.northwind",
+    "@serenity-is/domwise": "./node_modules/.dotnet/serenity.domwise",
+    "@serenity-is/extensions": "./node_modules/.dotnet/serenity.extensions",
+    "@serenity-is/sleekgrid": "./node_modules/.dotnet/serenity.sleekgrid",
+    "bootstrap-datepicker": "1.10.1",
+    "chart.js": "4.6.1",
+    "daterangepicker": "4.0.2",
+    "dompurify": "3.4.18",
+    "flatpickr": "4.6.13",
+    "jquery-knob": "1.2.11",
+    "jquery-sparkline": "2.4.0",
+    "jvectormap-content": "0.2.0",
+    "jvectormap-next": "3.2.0",
+    "moment": "2.31.0",
+    "preact": "11.2.0"
+  },
+  "devDependencies": {
+    "@serenity-is/tsbuild": "10.11.0"
+  },
+  "scripts": {
+    "build": "node ./tsbuild.js",
+    "pnpm:devPreinstall": "dotnet build -target:RestoreNodeTypes",
+    "preinstall": "dotnet build -target:RestoreNodeTypes",
+    "tsc": "tsc",
+    "tsc:test": "tsc -p test"
+  },
+  "private": true,
+  "type": "module"
+}

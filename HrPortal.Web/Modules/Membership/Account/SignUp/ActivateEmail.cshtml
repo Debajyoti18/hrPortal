@@ -1,0 +1,16 @@
+@model HrPortal.Membership.ActivateEmailModel
+@inject Serenity.ITextLocalizer Localizer
+@{
+    Layout = "~/Areas/Serenity.Extensions/Shared/_EmailLayout.cshtml";
+    ViewData["Title"] = HrPortal.SignUpFormTexts.ActivateEmailSubject.ToString(Localizer);
+    var siteTitle = Localizer.TryGet("Navigation.SiteTitle") ?? "HrPortal";
+    string T(LocalText text, params object?[] args) => string.Format(System.Globalization.CultureInfo.CurrentCulture, text.ToString(Localizer), args);
+    var button = new Serenity.Extensions.EmailButtonModel { Text = T(HrPortal.SignUpFormTexts.ActivateEmailButton), Url = Model.ActivateLink };
+}
+<p style="margin: 0 0 16px;">@T(HrPortal.SignUpFormTexts.ActivateEmailGreeting, Model.DisplayName)</p>
+
+<p style="margin: 0 0 16px;">@T(HrPortal.SignUpFormTexts.ActivateEmailIntro, siteTitle)</p>
+
+<partial name="~/Areas/Serenity.Extensions/Shared/_EmailButton.cshtml" model="button" />
+
+<p style="margin: 0 0 16px; font-size: 13px; color: #4b5563;">@T(HrPortal.SignUpFormTexts.ActivateEmailExpires, Model.LinkHours)<br />@T(HrPortal.SignUpFormTexts.ActivateEmailIgnore)</p>

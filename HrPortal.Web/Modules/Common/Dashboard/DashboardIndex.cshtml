@@ -1,0 +1,15 @@
+@model bool
+@{
+    ViewData["Title"] = Model ? "HR workspace" : "My dashboard";
+    ViewData["PageId"] = "HrDashboard";
+}
+
+@section Head {
+    <link rel="stylesheet" href="~/Content/site/hr-portal.css" asp-append-version="true" />
+}
+
+<div id="hr-dashboard" class="hr-dashboard" data-is-hr="@Model.ToString().ToLowerInvariant()">
+    <p role="status" class="hr-loading">Loading your workspace…</p>
+</div>
+
+@Html.ModulePageInit(ESM.HrDashboardPage)
